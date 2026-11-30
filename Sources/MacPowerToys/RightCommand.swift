@@ -7,6 +7,9 @@ struct RightCommandPress {
     private var pending = false
 
     mutating func shouldSwitch(type: CGEventType, code: Int64, flags: CGEventFlags) -> Bool {
+        // A key pressed before Command may be released during the tap.
+        // A real Command chord has already cancelled pending on keyDown.
+        if type == .keyUp { return false }
         guard type == .flagsChanged, code == kVK_RightCommand else {
             pending = false
             return false
