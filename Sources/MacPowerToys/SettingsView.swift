@@ -26,6 +26,19 @@ struct SettingsView: View {
             WindowSwitcherSettings(controller: store.windowSwitcher) { store.setWindowSwitcherEnabled($0) }
                 .padding(.horizontal, 24).padding(.bottom, 16)
 
+            HStack {
+                Label("클립보드 기록 보기", systemImage: "clipboard")
+                Spacer()
+                KeyboardShortcuts.Recorder(for: AppStore.clipboardShortcut)
+                    .shortcutValidation { store.validate($0) }
+                    .frame(width: 150)
+                    .accessibilityLabel("클립보드 기록 보기 단축키")
+            }
+            .padding(.horizontal, 24).padding(.bottom, 16)
+
+            BacktickSettings(controller: store.koreanBacktick, openSettings: store.windowSwitcher.openPermissionSettings)
+                .padding(.horizontal, 24).padding(.bottom, 12)
+
             if store.isPaused {
                 Label("모든 단축키가 일시 정지되어 있습니다.", systemImage: "pause.circle.fill")
                     .foregroundStyle(.orange)
@@ -77,6 +90,7 @@ struct SettingsView: View {
             Button("확인") { store.message = nil }
         } message: { Text(store.message ?? "") }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            store.koreanBacktick.start()
             store.refreshLoginStatus()
             store.windowSwitcher.refreshPermission()
         }
@@ -135,6 +149,30 @@ private struct WindowSwitcherSettings: View {
                         Button("시스템 설정") { controller.openPermissionSettings() }
                         Button("다시 확인") { controller.refreshPermission() }
                     }
+                }
+            }
+        }
+    }
+}
+
+private struct BacktickSettings: View {
+    @ObservedObject var controller: KoreanBacktick
+    let openSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Toggle("한글 입력 중 ₩ 키로 백틱 입력", isOn: Binding(
+                get: { controller.enabled }, set: controller.setEnabled))
+            Toggle("오른쪽 ⌘로 한/영 전환", isOn: Binding(
+                get: { controller.rightCommandEnabled }, set: controller.setRightCommandEnabled))
+            if controller.sourceUnavailable {
+                Text("시스템 설정 → 키보드 → 입력 소스에서 한국어와 영어 입력 소스를 확인하세요.").font(.caption)
+            }
+            if controller.needsPermission {
+                HStack {
+                    Text("키 변환을 시작하지 못했습니다. 손쉬운 사용 권한을 확인하세요.").font(.caption)
+                    Button("시스템 설정", action: openSettings)
+                    Button("다시 확인", action: controller.start)
                 }
             }
         }

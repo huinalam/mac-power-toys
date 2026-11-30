@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppStore: ObservableObject {
+    static let clipboardShortcut = KeyboardShortcuts.Name("clipboard.showHistory")
+    let koreanBacktick: KoreanBacktick
     let windowSwitcher: WindowSwitcherController
 
     @Published private(set) var entries: [AppEntry] = []
@@ -39,6 +41,7 @@ final class AppStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        koreanBacktick = KoreanBacktick(defaults: defaults)
         windowSwitcher = WindowSwitcherController(defaults: defaults)
         repository = SettingsRepository(defaults: defaults)
         isPaused = defaults.bool(forKey: "shortcutsPaused")
@@ -114,6 +117,11 @@ final class AppStore: ObservableObject {
     }
 
     func setWindowSwitcherEnabled(_ enabled: Bool) {
+        if enabled, let clipboard = KeyboardShortcuts.getShortcut(for: Self.clipboardShortcut),
+           WindowSwitcherController.shortcuts.contains(clipboard) {
+            message = "클립보드 기록 단축키와 겹칩니다. 먼저 해당 단축키를 변경해주세요."
+            return
+        }
         if enabled, let conflict = entries.first(where: {
             guard let shortcut = KeyboardShortcuts.getShortcut(for: $0.shortcutName) else { return false }
             return WindowSwitcherController.shortcuts.contains(shortcut)
@@ -124,12 +132,15 @@ final class AppStore: ObservableObject {
         windowSwitcher.setEnabled(enabled)
     }
 
-    func validate(_ shortcut: KeyboardShortcuts.Shortcut, for entry: AppEntry) -> KeyboardShortcuts.ValidationResult {
+    func validate(_ shortcut: KeyboardShortcuts.Shortcut, for entry: AppEntry? = nil) -> KeyboardShortcuts.ValidationResult {
+        if entry != nil, KeyboardShortcuts.getShortcut(for: Self.clipboardShortcut) == shortcut {
+            return .disallow(reason: String("클립보드 기록에 지정된 단축키입니다."))
+        }
         if windowSwitcher.enabled && WindowSwitcherController.shortcuts.contains(shortcut) {
             return .disallow(reason: String("창 전환기가 사용하는 단축키입니다."))
         }
         if let conflict = entries.first(where: {
-            $0.id != entry.id && KeyboardShortcuts.getShortcut(for: $0.shortcutName) == shortcut
+            $0.id != entry?.id && KeyboardShortcuts.getShortcut(for: $0.shortcutName) == shortcut
         }) {
             return .disallow(reason: String("이미 ‘\(conflict.name)’에 지정된 단축키입니다."))
         }

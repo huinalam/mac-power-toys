@@ -2,7 +2,7 @@
 
 English | [한국어](docs/README.ko.md)
 
-A native macOS menu bar utility built with SwiftUI and AppKit, inspired by Microsoft PowerToys. It provides app shortcuts inspired by [Thor](https://github.com/gbammc/Thor) and an optional icon-and-title window switcher.
+A native macOS menu bar utility built with SwiftUI and AppKit, inspired by Microsoft PowerToys. It provides app shortcuts inspired by [Thor](https://github.com/gbammc/Thor), an optional icon-and-title window switcher, searchable clipboard history, and Korean keyboard controls.
 
 **Early development preview.** An intermittent menu bar disappearance during shortcut switching is still under investigation. See [known issues](docs/KNOWN_ISSUES.md). This is an independent project, not an official Microsoft or Apple product.
 
@@ -35,7 +35,7 @@ cd mac-power-toys
 open "dist/Mac Power Toys.app"
 ```
 
-The script builds a Universal app with a local ad-hoc signature. It does **not** perform Developer ID signing or notarization. This initial publication distributes source, not a release binary.
+The script builds a Universal app with a local ad-hoc signature by default. For persistent local development signing, create an Apple Development identity in Xcode, then save its 40-character hash from `security find-identity -v -p codesigning` on one line in `~/Library/Application Support/MacPowerToys/signing-identity` (create the parent directory if needed). Builds then use that identity and fail if it is unavailable. Grant Accessibility access once after switching from ad-hoc signing. It does **not** perform Developer ID signing or notarization. This initial publication distributes source, not a release binary.
 
 Scripts use the selected Xcode, or discover an installation under `/Applications` if Command Line Tools are selected. Set `DEVELOPER_DIR` to explicitly choose an installation. They do not change the system-wide Xcode selection. The packaging script currently uses SwiftPM's Xcode build system; newer toolchains may print a deprecation warning for that option.
 
@@ -68,6 +68,30 @@ Enable **⌥Tab 창 전환기** in settings, then use **권한 요청** (Request
 The first version lists standard windows and dialogs matched to on-screen, normal-layer windows across the current visible displays. Hidden apps, minimized windows, other Spaces, and special utility windows are outside the supported scope. Public APIs do not expose a universal mapping between Accessibility windows and WindowServer IDs: this implementation matches process and bounds, so unusual or identical-geometry windows can be omitted or ambiguous. Recent focus history is kept in memory; unobserved windows fall back to front-to-back order. A slow app may be omitted after the bounded enumeration pass. See [known issues](docs/KNOWN_ISSUES.md).
 
 This feature uses public Accessibility and CoreGraphics metadata APIs. It does not capture screen images, request screen recording, or use AltTab source/private APIs. Window titles exist in memory for display and are not added to diagnostic logs.
+
+## Clipboard history
+
+Copy text, URLs, images, or files while the app is running. Choose **클립보드 기록…** in the menu bar or record a global shortcut beside **클립보드 기록 보기** in settings. The panel opens with the newest unpinned item selected.
+
+| Action | Control |
+| --- | --- |
+| Search text previews (first 300 characters), filenames, and paths | ⌘F |
+| Move through results | ↑ / ↓ |
+| Restore the selection to the clipboard and paste into the previous app | Return |
+| Preview an item | Space, double-click, or the eye button |
+| Close the panel | ⌘W or Esc (dismisses an open preview first) |
+| Delete an unpinned item | Delete in the list or the trash button |
+
+Use the pin button to keep an item across launches and automatic cleanup. The pinned group starts collapsed. Click its header or press ↑ at the first recent item to expand it. To delete a pinned item, unpin it first. Automatic paste needs Accessibility permission; if permission is missing, the restored item is available for manual paste with ⌘V.
+
+History is stored locally in `~/Library/Application Support/MacPowerToys/Clipboard/`. Text and copied images are stored separately from their list previews. Finder files, including videos, are stored by reference and need the original file for preview or paste. Inline video without a file reference is listed without its payload. The archive targets 4,000 entries, limits individual payloads to 128 MB, and starts trimming at 1.8 GB toward 1.5 GB, prioritizing old unpinned media. Thumbnails are loaded on demand with a 32 MiB cache budget. The archive can contain sensitive copied content; it is separate from the diagnostic log.
+
+## Korean input
+
+Enable either option in settings. Grant Mac Power Toys Accessibility access in System Settings so it can modify keyboard events. If another remapper handles the same keys, turn off the overlapping rules.
+
+- **한글 입력 중 ₩ 키로 백틱 입력** — With a Korean input source active, pressing the ₩ key alone types a backtick. Modifier combinations such as ⇧ + ₩ and ⌘ + ₩ pass through unchanged.
+- **오른쪽 ⌘로 한/영 전환** — Press and release right Command by itself to alternate between enabled Korean and English input sources. Add both languages in macOS Keyboard settings. Using right Command in a shortcut such as ⌘C leaves the language unchanged.
 
 ## Diagnostics and privacy
 

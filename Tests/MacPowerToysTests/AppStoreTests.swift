@@ -32,12 +32,29 @@ struct AppStoreTests {
         let store = AppStore(defaults: defaults)
         let shortcut = KeyboardShortcuts.Shortcut(.k, modifiers: [.command, .option, .control])
         KeyboardShortcuts.setShortcut(shortcut, for: first.shortcutName)
+        #expect(store.validate(shortcut) != .allow)
         #expect(store.validate(shortcut, for: first) == .allow)
         #expect(store.validate(shortcut, for: second) != .allow)
         store.remove(first)
         #expect(KeyboardShortcuts.getShortcut(for: first.shortcutName) == nil)
         #expect(store.validate(shortcut, for: second) == .allow)
         store.remove(second)
+    }
+
+    @Test func clipboardShortcutSurvivesStoreRecreationAndReservesCombination() {
+        let defaults = isolatedDefaults()
+        let entry = AppEntry(name: "Test", bundleIdentifier: "test.app", path: "/missing")
+        let shortcut = KeyboardShortcuts.Shortcut(.j, modifiers: [.command, .control, .shift])
+        let name = AppStore.clipboardShortcut
+        let previous = KeyboardShortcuts.getShortcut(for: name)
+        defer { KeyboardShortcuts.setShortcut(previous, for: name) }
+        KeyboardShortcuts.setShortcut(shortcut, for: name)
+        let store = AppStore(defaults: defaults)
+        #expect(KeyboardShortcuts.getShortcut(for: name) == shortcut)
+        #expect(store.validate(shortcut) == .allow)
+        #expect(store.validate(shortcut, for: entry) != .allow)
+        KeyboardShortcuts.setShortcut(nil, for: name)
+        #expect(store.validate(shortcut, for: entry) == .allow)
     }
 
     @Test func pausePersistsAndMissingAppReportsFailure() async throws {
