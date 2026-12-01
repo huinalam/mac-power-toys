@@ -91,7 +91,7 @@ History is stored locally in `~/Library/Application Support/MacPowerToys/Clipboa
 Enable either option in settings. Grant Mac Power Toys Accessibility access in System Settings so it can modify keyboard events. If another remapper handles the same keys, turn off the overlapping rules.
 
 - **한글 입력 중 ₩ 키로 백틱 입력** — With a Korean input source active, pressing the ₩ key alone types a backtick. Modifier combinations such as ⇧ + ₩ and ⌘ + ₩ pass through unchanged.
-- **오른쪽 ⌘로 한/영 전환** — Press and release right Command by itself to alternate between enabled Korean and English input sources. Add both languages in macOS Keyboard settings. Using right Command in a shortcut such as ⌘C leaves the language unchanged.
+- **오른쪽 ⌘를 한/영 전용 키로 사용** — Press right Command to switch immediately between enabled Korean and English input sources. Add both languages in macOS Keyboard settings. While enabled, use left Command for shortcuts such as ⌘C.
 
 ## Diagnostics and privacy
 

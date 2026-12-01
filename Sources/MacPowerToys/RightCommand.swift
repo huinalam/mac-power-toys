@@ -4,24 +4,28 @@ import Foundation
 import IOKit.hidsystem
 
 struct RightCommandPress {
-    private var pending = false
+    private var rightDown = false
+    static let rightFlag = CGEventFlags(rawValue: UInt64(NX_DEVICERCMDKEYMASK))
+    static let leftFlag = CGEventFlags(rawValue: UInt64(NX_DEVICELCMDKEYMASK))
 
-    mutating func shouldSwitch(type: CGEventType, code: Int64, flags: CGEventFlags) -> Bool {
-        // A key pressed before Command may be released during the tap.
-        // A real Command chord has already cancelled pending on keyDown.
-        if type == .keyUp { return false }
-        guard type == .flagsChanged, code == kVK_RightCommand else {
-            pending = false
-            return false
+    enum Action { case forward, consume, switchLanguage }
+
+    mutating func apply(_ event: CGEvent, type: CGEventType) -> Action {
+        let flags = event.flags
+        let left = flags.contains(Self.leftFlag)
+        let right = flags.contains(Self.rightFlag)
+        if type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == kVK_RightCommand {
+            let down = right || (!left && flags.contains(.maskCommand))
+            defer { rightDown = down }
+            return down && !rightDown ? .switchLanguage : .consume
         }
-        if flags.contains(.maskCommand) {
-            let otherModifiers: CGEventFlags = [.maskShift, .maskControl, .maskAlternate, .maskSecondaryFn]
-            pending = flags.intersection(otherModifiers).isEmpty &&
-                flags.rawValue & UInt64(NX_DEVICELCMDKEYMASK) == 0
-            return false
+        if right || rightDown {
+            var forwarded = flags
+            forwarded.remove(Self.rightFlag)
+            if !left { forwarded.remove(.maskCommand) }
+            if forwarded != flags { event.flags = forwarded }
         }
-        defer { pending = false }
-        return pending
+        return .forward
     }
 }
 

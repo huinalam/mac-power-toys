@@ -59,14 +59,17 @@ final class KoreanBacktick: ObservableObject {
 
     func start() {
         guard enabled || rightCommandEnabled, tap == nil else { return }
-        let observed: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
+        let observed: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown,
+            .leftMouseUp, .rightMouseUp, .otherMouseUp, .leftMouseDragged, .rightMouseDragged,
+            .otherMouseDragged, .mouseMoved, .scrollWheel]
         let mask = observed.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
             options: .defaultTap, eventsOfInterest: CGEventMask(mask), callback: { _, type, event, context in
                 if let context {
-                    MainActor.assumeIsolated {
+                    let forward = MainActor.assumeIsolated {
                         Unmanaged<KoreanBacktick>.fromOpaque(context).takeUnretainedValue().handle(type, event)
                     }
+                    if !forward { return nil }
                 }
                 return Unmanaged.passUnretained(event)
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else {
@@ -83,27 +86,34 @@ final class KoreanBacktick: ObservableObject {
     func stop() {
         if let tap { CFMachPortInvalidate(tap) }
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        rightCommand = RightCommandPress()
         source = nil
         tap = nil
         press = BacktickPress()
         needsPermission = false
     }
 
-    private func handle(_ type: CGEventType, _ event: CGEvent) {
+    private func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             rightCommand = RightCommandPress()
             press = BacktickPress()
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            return
+            return true
         }
-        if rightCommandEnabled, rightCommand.shouldSwitch(type: type,
-            code: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags) {
-            sourceUnavailable = !inputSources.toggle()
+        if rightCommandEnabled {
+            switch rightCommand.apply(event, type: type) {
+            case .switchLanguage:
+                sourceUnavailable = !inputSources.toggle()
+                return false
+            case .consume: return false
+            case .forward: break
+            }
         }
-        guard enabled, type == .keyDown || type == .keyUp else { return }
+        guard enabled, type == .keyDown || type == .keyUp else { return true }
         press.apply(event, type: type) {
             guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return false }
             return KoreanEnglishSources.language(source) == "ko"
         }
+        return true
     }
 }

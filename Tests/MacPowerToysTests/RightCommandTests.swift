@@ -4,38 +4,40 @@ import Testing
 @testable import MacPowerToys
 
 struct RightCommandTests {
-    @Test func releaseOfEarlierLetterDoesNotCancelTapButNewChordDoes() {
-        var key = RightCommandPress()
-        func feed(_ type: CGEventType, _ code: Int, _ flags: CGEventFlags) -> Bool {
-            key.shouldSwitch(type: type, code: Int64(code), flags: flags)
-        }
-        #expect(!feed(.keyDown, kVK_ANSI_A, []))
-        #expect(!feed(.flagsChanged, kVK_RightCommand, .maskCommand))
-        #expect(!feed(.keyUp, kVK_ANSI_A, .maskCommand))
-        #expect(feed(.flagsChanged, kVK_RightCommand, []))
-
-        #expect(!feed(.flagsChanged, kVK_RightCommand, .maskCommand))
-        #expect(!feed(.keyDown, kVK_ANSI_C, .maskCommand))
-        #expect(!feed(.keyUp, kVK_ANSI_C, .maskCommand))
-        #expect(!feed(.flagsChanged, kVK_RightCommand, []))
+    private func event(_ code: Int, _ flags: CGEventFlags) throws -> CGEvent {
+        let event = try #require(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: true))
+        event.flags = flags
+        return event
     }
 
-    @Test func onlyStandaloneRightCommandReleaseSwitches() {
+    @Test func switchesOnceOnPressAndRemovesOnlyRightCommand() throws {
         var key = RightCommandPress()
-        func right(_ flags: CGEventFlags) -> Bool {
-            key.shouldSwitch(type: .flagsChanged, code: Int64(kVK_RightCommand), flags: flags)
+        let flags: CGEventFlags = [.maskCommand, RightCommandPress.rightFlag, .maskShift]
+        let down = try event(kVK_RightCommand, flags)
+        #expect(key.apply(down, type: .flagsChanged) == .switchLanguage)
+        #expect(key.apply(down, type: .flagsChanged) == .consume)
+        for type: CGEventType in [.keyDown, .keyUp, .leftMouseDown, .scrollWheel] {
+            let next = try event(kVK_ANSI_C, flags)
+            #expect(key.apply(next, type: type) == .forward)
+            #expect(next.flags == .maskShift)
         }
-        #expect(!right([]))
-        #expect(!right(.maskCommand))
-        #expect(right([]))
-        #expect(!right([]))
-        for event: CGEventType in [.keyDown, .leftMouseDown, .flagsChanged, .scrollWheel] {
-            #expect(!right(.maskCommand))
-            let switched = key.shouldSwitch(type: event, code: 0, flags: .maskCommand)
-            #expect(!switched)
-            #expect(!right([]))
-        }
-        #expect(!right([.maskCommand, .maskShift]))
-        #expect(!right([]))
+        let up = try event(kVK_RightCommand, [])
+        #expect(key.apply(up, type: .flagsChanged) == .consume)
+        #expect(key.apply(down, type: .flagsChanged) == .switchLanguage)
+    }
+
+    @Test func leftCommandStillWorksAcrossRightRelease() throws {
+        var key = RightCommandPress()
+        let left: CGEventFlags = [.maskCommand, RightCommandPress.leftFlag]
+        let both = left.union(RightCommandPress.rightFlag)
+        let down = try event(kVK_RightCommand, both)
+        #expect(key.apply(down, type: .flagsChanged) == .switchLanguage)
+        let chord = try event(kVK_ANSI_C, both)
+        #expect(key.apply(chord, type: .keyDown) == .forward)
+        #expect(chord.flags == left)
+        let up = try event(kVK_RightCommand, left)
+        #expect(key.apply(up, type: .flagsChanged) == .consume)
+        #expect(key.apply(chord, type: .keyDown) == .forward)
+        #expect(chord.flags == left)
     }
 }
