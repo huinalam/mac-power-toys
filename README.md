@@ -4,6 +4,8 @@ English | [한국어](docs/README.ko.md)
 
 A native macOS menu bar utility built with SwiftUI and AppKit, inspired by Microsoft PowerToys. It provides app shortcuts inspired by [Thor](https://github.com/gbammc/Thor), an optional icon-and-title window switcher, searchable clipboard history, and Korean keyboard controls.
 
+<img src="docs/screenshots/app-shortcuts.png" width="700" alt="App shortcut settings with Finder, Safari, and Notes assigned to ⌥⌘1, ⌥⌘2, and ⌥⌘3">
+
 **Early development preview.** An intermittent menu bar disappearance during shortcut switching is still under investigation. See [known issues](docs/KNOWN_ISSUES.md). This is an independent project, not an official Microsoft or Apple product.
 
 ## Features
@@ -58,6 +60,8 @@ Activation uses `NSWorkspace.openApplication`. The target app may open a new win
 
 Enable **⌥Tab 창 전환기** in settings, then use **권한 요청** (Request permission) to grant Accessibility access in System Settings. Return to settings and click **다시 확인** (Check again). Install the app in a stable location before granting access; rebuilding an ad-hoc signed app can require renewed permission.
 
+<img src="docs/screenshots/window-switcher.png" width="580" alt="Option-Tab switcher with two Notes windows and the shopping list selected">
+
 - Hold Option and press Tab to show the list and select the next window.
 - Continue pressing Tab, or Shift-Tab to move backwards.
 - Release Option (or press Enter) to switch to the selected window; Escape cancels.
@@ -72,6 +76,8 @@ This feature uses public Accessibility and CoreGraphics metadata APIs. It does n
 ## Clipboard history
 
 Copy text, URLs, images, or files while the app is running. Choose **클립보드 기록…** in the menu bar or record a global shortcut beside **클립보드 기록 보기** in settings. The panel opens with the newest unpinned item selected.
+
+<img src="docs/screenshots/clipboard-history.png" width="590" alt="Clipboard search field above an expanded pinned note and recent text and image entries">
 
 | Action | Control |
 | --- | --- |
