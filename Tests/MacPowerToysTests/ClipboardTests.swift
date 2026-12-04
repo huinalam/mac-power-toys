@@ -55,8 +55,8 @@ struct ClipboardTests {
         #expect(groups.visible(expanded: true).first?.id == favorite.id)
         #expect(groups.upwardRevealTarget(selection: latest.id) == favorite.id)
         #expect(groups.upwardRevealTarget(selection: older.id) == nil)
-        #expect(ClipboardGroups(entries, query: "fav").visible(expanded: false).isEmpty)
-        #expect(ClipboardGroups(entries, query: "fav").upwardRevealTarget(selection: nil) == favorite.id)
+        #expect(ClipboardGroups(entries, query: "fav").visible(expanded: false).first?.id == favorite.id)
+        #expect(ClipboardGroups([older, favorite, latest], query: "E").visible(expanded: false).map(\.id) == [older.id, favorite.id, latest.id])
         #expect(ClipboardGroups(entries, query: "old").visible(expanded: false).first?.id == older.id)
         #expect(ClipboardGroups(entries, query: "missing").visible(expanded: true).isEmpty)
     }

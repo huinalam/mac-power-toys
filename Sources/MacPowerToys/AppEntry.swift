@@ -6,6 +6,7 @@ struct AppEntry: Codable, Identifiable, Equatable {
     var name: String
     var bundleIdentifier: String
     var path: String
+    var chromeProfile: String?
     var isEnabled: Bool
 
     init(id: UUID = UUID(), name: String, bundleIdentifier: String, path: String, isEnabled: Bool = true) {

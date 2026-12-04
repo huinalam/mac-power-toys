@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ActivationDiagnostics.shared.statusItemVisible = { [weak self] in self?.statusItem?.isVisible ?? false }
         ActivationDiagnostics.shared.start()
         store.windowSwitcher.onMessage = { [weak self] message in
+            self?.store.settingsTab = .windows
             self?.store.message = message
             self?.showSettings()
         }
@@ -69,16 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(title)
         menu.addItem(.separator())
         menu.addItem(item("클립보드 기록…", action: #selector(showClipboard)))
-        menu.addItem(item("앱 단축키 설정…", action: #selector(showSettings), key: ","))
+        menu.addItem(item("설정…", action: #selector(showSettings), key: ","))
         let pause = item("단축키 일시 정지", action: #selector(togglePause))
         pause.state = store.isPaused ? .on : .off
         menu.addItem(pause)
         if !store.launchErrors.isEmpty {
-            menu.addItem(item("앱 실행 오류 확인…", action: #selector(showSettings)))
+            menu.addItem(item("앱 실행 오류 확인…", action: #selector(showLaunchErrors)))
         }
-        menu.addItem(.separator())
-        menu.addItem(item("메뉴 막대 문제 시점 기록", action: #selector(markIssue)))
-        menu.addItem(item("진단 로그 폴더 열기…", action: #selector(openDiagnostics)))
         menu.addItem(.separator())
         menu.addItem(item("Mac Power Toys 종료", action: #selector(quit), key: "q"))
         statusItem?.menu = menu
@@ -173,7 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 contentRect: NSRect(x: 0, y: 0, width: 780, height: 520),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false
             )
-            window.title = "Mac Power Toys — 앱 바로 전환"
+            window.title = "Mac Power Toys 설정"
             window.contentView = NSHostingView(rootView: SettingsView(store: store))
             window.isReleasedWhenClosed = false
             window.setFrameAutosaveName("AppShortcutsSettings")
@@ -192,8 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ActivationDiagnostics.shared.stop()
     }
 
-    @objc private func markIssue() { ActivationDiagnostics.shared.markIssue() }
-    @objc private func openDiagnostics() { NSWorkspace.shared.open(ActivationDiagnostics.directory) }
+    @objc private func showLaunchErrors() {
+        store.settingsTab = .apps
+        showSettings()
+    }
 
     @objc private func togglePause() { store.isPaused.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }

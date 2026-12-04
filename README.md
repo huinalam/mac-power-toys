@@ -4,7 +4,7 @@ English | [한국어](docs/README.ko.md)
 
 A native macOS menu bar utility built with SwiftUI and AppKit, inspired by Microsoft PowerToys. It provides app shortcuts inspired by [Thor](https://github.com/gbammc/Thor), an optional icon-and-title window switcher, searchable clipboard history, and Korean keyboard controls.
 
-<img src="docs/screenshots/app-shortcuts.png" width="700" alt="App shortcut settings with Finder, Safari, and Notes assigned to ⌥⌘1, ⌥⌘2, and ⌥⌘3">
+<img src="docs/screenshots/app-shortcuts.png" width="700" alt="Five settings tabs with personal and work shortcuts grouped under Google Chrome">
 
 **Early development preview.** An intermittent menu bar disappearance during shortcut switching is still under investigation. See [known issues](docs/KNOWN_ISSUES.md). This is an independent project, not an official Microsoft or Apple product.
 
@@ -45,12 +45,16 @@ To use start at login, move the app to `/Applications` and launch it there befor
 
 ## Use
 
-1. Choose **앱 추가** (Add app) in settings.
+Open **설정…** (⌘,) from the menu bar. The window remembers the last tab you used. Choose **앱 단축키** (App shortcuts), **창 전환** (Window switching), **클립보드** (Clipboard), **키보드** (Keyboard), or **일반** (General). General includes login, pause, Accessibility, and diagnostics.
+
+1. In **앱 단축키**, choose **앱 추가** (Add app).
 2. Click the shortcut recorder beside the app and press a key combination.
 3. Press the shortcut to launch or switch immediately on key-down; releasing modifiers is not required.
 4. Close settings; the app stays in the menu bar. Use the ⌘ icon to reopen settings, pause shortcuts, or quit.
 
 While an open request is in flight, a new request replaces the previous pending target. Open requests are serialized; an already-submitted system operation cannot be cancelled. Caps Lock does not block switching.
+
+For **Google Chrome**, open a normal browser window and choose **프로필 추가…** (Add profile) on its settings row. Select a profile, then record its shortcut in the indented row under Chrome. Removing the main Chrome shortcut keeps the profile shortcuts. This uses Chrome’s Profiles menu and requires Accessibility permission. Give profiles distinct names and add the shortcut entry again after renaming a profile.
 
 The play button tests launching even when shortcuts are paused. Removing an entry does not delete the actual application. An already-active app is left unchanged. Settings are stored locally in UserDefaults.
 
@@ -58,7 +62,7 @@ Activation uses `NSWorkspace.openApplication`. The target app may open a new win
 
 ## Option-Tab window switcher
 
-Enable **⌥Tab 창 전환기** in settings, then use **권한 요청** (Request permission) to grant Accessibility access in System Settings. Return to settings and click **다시 확인** (Check again). Install the app in a stable location before granting access; rebuilding an ad-hoc signed app can require renewed permission.
+Enable **⌥Tab 창 전환기** under **설정… → 창 전환**, then use **권한 요청** (Request permission) to grant Accessibility access in System Settings. Return to settings and click **다시 확인** (Check again). Install the app in a stable location before granting access; rebuilding an ad-hoc signed app can require renewed permission.
 
 <img src="docs/screenshots/window-switcher.png" width="580" alt="Option-Tab switcher with two Notes windows and the shopping list selected">
 
@@ -75,7 +79,7 @@ This feature uses public Accessibility and CoreGraphics metadata APIs. It does n
 
 ## Clipboard history
 
-Copy text, URLs, images, or files while the app is running. Choose **클립보드 기록…** in the menu bar or record a global shortcut beside **클립보드 기록 보기** in settings. The panel opens with the newest unpinned item selected.
+Copy text, URLs, images, or files while the app is running. Choose **클립보드 기록…** in the menu bar or record a global shortcut beside **클립보드 기록 보기** under **설정… → 클립보드**. The panel opens with the newest unpinned item selected. Start typing to search immediately. Matching pinned and unpinned items appear together, newest copy first. Press Return to paste the top match or use ↓ to browse the results.
 
 <img src="docs/screenshots/clipboard-history.png" width="590" alt="Clipboard search field above an expanded pinned note and recent text and image entries">
 
@@ -94,7 +98,7 @@ History is stored locally in `~/Library/Application Support/MacPowerToys/Clipboa
 
 ## Korean input
 
-Enable either option in settings. Grant Mac Power Toys Accessibility access in System Settings so it can modify keyboard events. If another remapper handles the same keys, turn off the overlapping rules.
+Enable either option under **설정… → 키보드**. Grant Mac Power Toys Accessibility access in System Settings so it can modify keyboard events. If another remapper handles the same keys, turn off the overlapping rules.
 
 - **한글 입력 중 ₩ 키로 백틱 입력** — With a Korean input source active, pressing the ₩ key alone types a backtick. Modifier combinations such as ⇧ + ₩ and ⌘ + ₩ pass through unchanged.
 - **오른쪽 ⌘를 한/영 전용 키로 사용** — Press right Command to switch immediately between enabled Korean and English input sources. Add both languages in macOS Keyboard settings. While enabled, use left Command for shortcuts such as ⌘C.
@@ -108,7 +112,7 @@ Diagnostic records stay in `~/Library/Logs/MacPowerToys/activation.jsonl`. The a
 - Contents: timestamps, app bundle IDs/PIDs, activation and menu bar state, modifier flags, and error codes. No window titles, document contents, typed characters, or full app paths are recorded.
 - Diagnostic events are not duplicated into the system log; file-write failures can be logged there.
 
-Use **진단 로그 폴더 열기…** (Open diagnostic log folder) to inspect logs and **메뉴 막대 문제 시점 기록** (Mark menu bar issue) after an occurrence. The marker reflects when you clicked it, not necessarily when the symptom began. Review and redact app identifiers before attaching excerpts to a public issue. See [diagnostic interpretation](docs/README.ko.md#앱-전환-진단-로그).
+Under **설정… → 일반 → 진단**, use **진단 로그 폴더 열기…** (Open diagnostic log folder) to inspect logs and **메뉴 막대 문제 시점 기록** (Mark menu bar issue) after an occurrence. The marker reflects when you clicked it, not necessarily when the symptom began. Review and redact app identifiers before attaching excerpts to a public issue. See [diagnostic interpretation](docs/README.ko.md#앱-전환-진단-로그).
 
 ## Development
 

@@ -11,6 +11,9 @@ final class AppStore: ObservableObject {
     let windowSwitcher: WindowSwitcherController
 
     @Published private(set) var entries: [AppEntry] = []
+    @Published var settingsTab: SettingsTab {
+        didSet { defaults.set(settingsTab.rawValue, forKey: "settingsTab") }
+    }
     @Published var message: String?
     @Published private(set) var launchErrors: [UUID: String] = [:]
     @Published private(set) var loginEnabled = false
@@ -41,6 +44,7 @@ final class AppStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        settingsTab = SettingsTab(rawValue: defaults.string(forKey: "settingsTab") ?? "") ?? .apps
         koreanBacktick = KoreanBacktick(defaults: defaults)
         windowSwitcher = WindowSwitcherController(defaults: defaults)
         repository = SettingsRepository(defaults: defaults)
@@ -81,7 +85,7 @@ final class AppStore: ObservableObject {
                 message = "Mac Power Toys 자체는 등록할 수 없습니다."
                 continue
             }
-            if let index = entries.firstIndex(where: { $0.bundleIdentifier == identifier }) {
+            if let index = entries.firstIndex(where: { $0.bundleIdentifier == identifier && $0.chromeProfile == nil }) {
                 entries[index].path = url.path
                 launchErrors[entries[index].id] = nil
                 continue
@@ -94,6 +98,35 @@ final class AppStore: ObservableObject {
             entries.append(entry)
             register(entry)
         }
+        persist()
+    }
+
+    struct ShortcutGroup: Identifiable {
+        let id: String
+        let app: AppEntry?
+        let profiles: [AppEntry]
+    }
+
+    var shortcutGroups: [ShortcutGroup] {
+        let profiles = entries.filter { $0.chromeProfile != nil }
+        var groups = entries.filter { $0.chromeProfile == nil }.map { app in
+            ShortcutGroup(id: app.bundleIdentifier, app: app,
+                          profiles: app.bundleIdentifier == ChromeProfiles.bundleID ? profiles : [])
+        }
+        if !profiles.isEmpty && !groups.contains(where: { $0.id == ChromeProfiles.bundleID }) {
+            groups.append(ShortcutGroup(id: ChromeProfiles.bundleID, app: nil, profiles: profiles))
+        }
+        return groups
+    }
+
+    func addChromeProfile(_ name: String, to chrome: AppEntry) {
+        guard chrome.bundleIdentifier == ChromeProfiles.bundleID,
+              !entries.contains(where: { $0.bundleIdentifier == chrome.bundleIdentifier && $0.chromeProfile == name })
+        else { return }
+        var entry = AppEntry(name: "\(chrome.name) · \(name)", bundleIdentifier: chrome.bundleIdentifier, path: chrome.path)
+        entry.chromeProfile = name
+        entries.append(entry)
+        register(entry)
         persist()
     }
 
@@ -170,6 +203,19 @@ final class AppStore: ObservableObject {
         launchErrors[entry.id] = nil
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: entry.bundleIdentifier)
             .first(where: { !$0.isTerminated })
+        if entry.bundleIdentifier == ChromeProfiles.bundleID, let profile = entry.chromeProfile {
+            Task {
+                defer { completion() }
+                do {
+                    try await ChromeProfiles.open(profile, running: running, url: resolvedURL(for: entry))
+                    diagnostics.record("switch.profileSelected", id: request, target: entry.bundleIdentifier)
+                } catch {
+                    diagnostics.record("switch.failed.profile", id: request, target: entry.bundleIdentifier)
+                    if entries.contains(where: { $0.id == entry.id }) { launchErrors[entry.id] = error.localizedDescription }
+                }
+            }
+            return
+        }
         if running?.isActive == true {
             diagnostics.record("switch.skipped.alreadyActive", id: request, target: entry.bundleIdentifier)
             completion()

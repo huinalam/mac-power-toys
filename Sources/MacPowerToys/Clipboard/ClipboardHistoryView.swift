@@ -89,7 +89,20 @@ struct ClipboardHistoryView: View {
                     .textFieldStyle(.plain)
                     .focused($focus, equals: .search)
                     .onSubmit { pasteSelected(in: rows) }
-                    .onKeyPress(.downArrow) { focus = .list; return .handled }
+                    .onKeyPress(.downArrow) {
+                        guard !rows.isEmpty else { return .ignored }
+                        focus = .list
+                        return .handled
+                    }
+                    .onKeyPress(.upArrow) {
+                        guard !pinsExpanded, let id = groups.upwardRevealTarget(selection: selection) else {
+                            return .ignored
+                        }
+                        pinsExpanded = true
+                        selection = id
+                        focus = .list
+                        return .handled
+                    }
                 if !query.isEmpty {
                     Button { query = ""; focus = .search } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain).accessibilityLabel("검색어 지우기")
@@ -124,7 +137,7 @@ struct ClipboardHistoryView: View {
                             if pinsExpanded { historyRows(groups.pinned, visible: rows) }
                         }
                         if !groups.recent.isEmpty {
-                            Section("최근 기록") { historyRows(groups.recent, visible: rows) }
+                            Section(groups.isSearching ? "검색 결과" : "최근 기록") { historyRows(groups.recent, visible: rows) }
                         }
                     }
                     .onChange(of: selection, initial: true) { _, id in
@@ -158,8 +171,9 @@ struct ClipboardHistoryView: View {
         }
         .onAppear {
             selection = groups.recent.first?.id
-            focus = rows.isEmpty && groups.pinned.isEmpty ? .search : .list
+            focus = .search
         }
+        .onChange(of: query) { selection = groups.recent.first?.id }
         .onChange(of: rows.map(\.id), initial: true) { _, ids in
             if selection.map(ids.contains) != true { selection = groups.recent.first?.id ?? rows.first?.id }
         }
@@ -216,6 +230,7 @@ struct ClipboardHistoryView: View {
 }
 
 struct ClipboardGroups {
+    let isSearching: Bool
     let pinned: [ClipboardEntry]
     let recent: [ClipboardEntry]
     func visible(expanded: Bool) -> [ClipboardEntry] {
@@ -229,12 +244,18 @@ struct ClipboardGroups {
 
     init(_ entries: [ClipboardEntry], query: String) {
         let words = query.split(whereSeparator: { $0.isWhitespace })
-        let matches = entries.filter { entry in
+        isSearching = !words.isEmpty
+        guard isSearching else {
+            pinned = entries.filter(\.isPinned)
+            recent = entries.filter { !$0.isPinned }
+            return
+        }
+        // The archive inserts each copy at the front. Filtering preserves copy order across pins.
+        pinned = []
+        recent = entries.filter { entry in
             words.allSatisfy { entry.title.localizedCaseInsensitiveContains(String($0))
                 || (entry.path?.localizedCaseInsensitiveContains(String($0)) == true) }
         }
-        pinned = matches.filter(\.isPinned)
-        recent = matches.filter { !$0.isPinned }
     }
 }
 

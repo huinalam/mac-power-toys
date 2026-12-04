@@ -24,6 +24,45 @@ struct AppStoreTests {
         store.remove(entry)
     }
 
+    @Test func chromeProfilesCoexistWithOriginalShortcutAndPersistIndependently() throws {
+        let defaults = isolatedDefaults()
+        let repository = SettingsRepository(defaults: defaults)
+        let chrome = AppEntry(name: "Chrome", bundleIdentifier: ChromeProfiles.bundleID, path: "/Applications/Google Chrome.app")
+        try repository.save([chrome])
+        let store = AppStore(defaults: defaults)
+        store.addChromeProfile("Work", to: chrome)
+        store.addChromeProfile("Personal", to: chrome)
+        store.addChromeProfile("Work", to: chrome)
+        #expect(try repository.load().map(\.chromeProfile) == [nil, "Work", "Personal"])
+        #expect(Set(store.entries.map(\.id)).count == 3)
+        store.remove(store.entries[1])
+        #expect(try repository.load().map(\.chromeProfile) == [nil, "Personal"])
+        for entry in store.entries { store.remove(entry) }
+    }
+
+    @Test func groupsExistingProfilesWithoutChangingTheirIDsOrSavedOrder() throws {
+        let defaults = isolatedDefaults()
+        let chrome = AppEntry(name: "Chrome", bundleIdentifier: ChromeProfiles.bundleID, path: "/Chrome.app")
+        let other = AppEntry(name: "Notes", bundleIdentifier: "com.apple.Notes", path: "/Notes.app")
+        var profile = AppEntry(name: "Chrome · Work", bundleIdentifier: chrome.bundleIdentifier, path: chrome.path)
+        profile.chromeProfile = "Work"
+        let repository = SettingsRepository(defaults: defaults)
+        try repository.save([chrome, other, profile])
+        let store = AppStore(defaults: defaults)
+        #expect(store.settingsTab == .apps)
+        #expect(store.shortcutGroups.map(\.app) == [chrome, other])
+        #expect(store.shortcutGroups.first?.profiles == [profile])
+        store.settingsTab = .keyboard
+        #expect(try repository.load() == [chrome, other, profile])
+        store.remove(chrome)
+        #expect(store.shortcutGroups.last?.app == nil)
+        #expect(store.shortcutGroups.last?.profiles == [profile])
+        let restored = AppStore(defaults: defaults)
+        #expect(restored.settingsTab == .keyboard)
+        #expect(restored.entries == [other, profile])
+        for entry in restored.entries { restored.remove(entry) }
+    }
+
     @Test func duplicateShortcutIsRejectedEvenWhenOtherEntryDisabled() throws {
         let defaults = isolatedDefaults()
         let first = AppEntry(name: "First", bundleIdentifier: "test.first", path: "/missing/first.app", isEnabled: false)
