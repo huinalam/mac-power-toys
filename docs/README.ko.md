@@ -8,7 +8,29 @@ SwiftUI + AppKit으로 만든 macOS 메뉴 막대 유틸리티입니다. 앱별 
 
 <img src="screenshots/app-shortcuts.png" width="700" alt="상단 탭 5개와 Google Chrome 아래 개인·업무 프로필 단축키를 표시한 설정 화면">
 
-## 빌드 및 실행
+## 설치 및 업데이트
+
+macOS 14 이상, 인터넷 연결, Swift 6.2 이상을 포함한 전체 Xcode가 필요합니다. Xcode를 한 번 실행해 초기 설정을 마치고, 다른 경로에서 실행 중인 Mac Power Toys가 있다면 종료하세요. 터미널에서 `sudo` 없이 실행합니다.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/huinalam/mac-power-toys/main/install.sh | bash
+```
+
+[설치 스크립트](../install.sh)가 최신 `main` 브랜치를 내려받아 이 Mac에서 빌드하고 서명한 뒤 `~/Applications/Mac Power Toys.app`에 설치하고 실행합니다. **업데이트할 때도 같은 명령을 실행하세요.** 빌드에 성공하면 기존 앱을 종료하고 교체합니다. 단축키 설정과 클립보드 기록은 유지됩니다.
+
+메뉴 막대의 **설정… → 일반**에서 손쉬운 사용 권한을 확인하세요. 창 전환기, Chrome 프로필, 키 변환, 자동 붙여넣기에 필요합니다. 기본 ad-hoc 서명으로 업데이트한 뒤 권한이 풀리면 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용**에서 기존 항목을 제거하고 설치된 앱을 다시 추가하세요.
+
+## 삭제
+
+로그인 시 실행을 사용 중이면 **설정… → 일반**에서 끈 뒤 터미널에서 [삭제 스크립트](../uninstall.sh)를 실행하세요.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/huinalam/mac-power-toys/main/uninstall.sh | bash
+```
+
+`~/Applications/Mac Power Toys.app`을 종료하고 해당 앱만 제거합니다. 재설치할 때 사용할 수 있도록 설정과 클립보드 기록은 남겨둡니다.
+
+## 개발용 빌드 및 실행
 
 아래 명령은 저장소 루트에서 실행합니다. 최소 배포 대상은 macOS 14이며 실제 수동 확인 환경은 macOS 27.0.1 / Apple Silicon입니다. 모든 지원 버전의 검증이 완료된 것은 아닙니다.
 
@@ -21,7 +43,7 @@ SwiftUI + AppKit으로 만든 macOS 메뉴 막대 유틸리티입니다. 앱별 
 open "dist/Mac Power Toys.app"
 ```
 
-배포용 폴더에 Apple Silicon 및 Intel용 Universal 앱을 생성하고 기본으로 로컬 실행용 ad-hoc 서명을 적용합니다. 손쉬운 사용 권한을 빌드 간에 유지하려면 Xcode → Settings → Accounts에서 팀의 **Apple Development** 인증서를 만든 뒤, `security find-identity -v -p codesigning`에 표시되는 해당 인증서의 40자리 해시를 `~/Library/Application Support/MacPowerToys/signing-identity`에 한 줄로 저장하세요(상위 폴더가 없으면 먼저 생성). 이후 평소처럼 빌드하면 같은 인증서를 사용합니다. 지정한 인증서를 찾지 못하면 빌드를 중단합니다. 기존 ad-hoc 빌드에서 전환할 때는 한 번 다시 허용해야 합니다. 로그인 시 실행을 사용하려면 앱을 `/Applications`로 옮긴 후 그 위치에서 실행하세요. 외부 배포용 Developer ID 서명 및 공증은 포함되어 있지 않습니다.
+배포용 폴더에 Apple Silicon 및 Intel용 Universal 앱을 생성하고 기본으로 로컬 실행용 ad-hoc 서명을 적용합니다. 손쉬운 사용 권한을 빌드 간에 유지하려면 Xcode → Settings → Accounts에서 팀의 **Apple Development** 인증서를 만든 뒤, `security find-identity -v -p codesigning`에 표시되는 해당 인증서의 40자리 해시를 `~/Library/Application Support/MacPowerToys/signing-identity`에 한 줄로 저장하세요(상위 폴더가 없으면 먼저 생성). 이후 평소처럼 빌드하면 같은 인증서를 사용합니다. 지정한 인증서를 찾지 못하면 빌드를 중단합니다. 기존 ad-hoc 빌드에서 전환할 때는 한 번 다시 허용해야 합니다. 로그인 시 실행은 설치 경로에서 앱을 실행한 뒤 활성화하세요. 외부 배포용 Developer ID 서명 및 공증은 포함되어 있지 않습니다.
 
 빌드 스크립트는 선택된 개발 도구가 Command Line Tools일 경우 `/Applications/Xcode*.app`을 찾아 해당 빌드에만 사용합니다. 테스트 명령의 Xcode 경로는 설치 환경에 맞게 변경하세요.
 
@@ -95,7 +117,7 @@ Xcode에서는 `Package.swift`를 열어 소스를 편집할 수 있습니다. �
 - 설정 창을 닫은 후 동작, 종료 후 재실행 시 설정 유지
 - 앱 이동/삭제 후 경로 재탐색 및 오류 표시
 - 한/영 입력 전환, 다른 Space, 전체 화면, 최소화 상태
-- `/Applications` 설치 후 로그인 시 실행 및 시스템 설정 승인 상태
+- 설치 후 로그인 시 실행 및 시스템 설정 승인 상태
 
 ## 참고 및 라이선스
 

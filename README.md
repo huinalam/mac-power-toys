@@ -8,6 +8,28 @@ A native macOS menu bar utility built with SwiftUI and AppKit, inspired by Micro
 
 **Early development preview.** An intermittent menu bar disappearance during shortcut switching is still under investigation. See [known issues](docs/KNOWN_ISSUES.md). This is an independent project, not an official Microsoft or Apple product.
 
+## Install or update
+
+Requires macOS 14 or later, an internet connection, and full Xcode with Swift 6.2 or later. Open Xcode once to finish setup. Run this in Terminal without `sudo`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/huinalam/mac-power-toys/main/install.sh | bash
+```
+
+The [installer](install.sh) downloads the latest `main` branch, builds and signs it locally, then opens `~/Applications/Mac Power Toys.app`. Quit any copies running from other locations first. To update, run the same command again. The installer replaces the app after the build succeeds and keeps your shortcuts and clipboard history.
+
+Open **설정… → 일반** from the menu bar to check Accessibility access. Window switching, Chrome profiles, keyboard remapping and automatic paste need this permission. After an ad-hoc update you may need to remove the previous entry and add the installed app again in **System Settings → Privacy & Security → Accessibility**.
+
+## Uninstall
+
+Turn off **로그인 시 실행** (Start at login) if enabled, then run the [uninstaller](uninstall.sh).
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/huinalam/mac-power-toys/main/uninstall.sh | bash
+```
+
+This quits and removes only `~/Applications/Mac Power Toys.app`. Preferences and clipboard history remain available for a future installation.
+
 ## Features
 
 - Add applications and record a global shortcut for each one.
@@ -28,7 +50,7 @@ The current settings UI is in Korean; shortcut recorder text follows the depende
 
 Manual development checks have been performed on macOS 27.0.1 / Apple Silicon. This is not a claim that all supported OS versions and Intel Macs have been manually verified.
 
-## Build and run
+## Build and run from a checkout
 
 ```sh
 git clone https://github.com/huinalam/mac-power-toys.git
@@ -41,7 +63,7 @@ The script builds a Universal app with a local ad-hoc signature by default. For 
 
 Scripts use the selected Xcode, or discover an installation under `/Applications` if Command Line Tools are selected. Set `DEVELOPER_DIR` to explicitly choose an installation. They do not change the system-wide Xcode selection. The packaging script currently uses SwiftPM's Xcode build system; newer toolchains may print a deprecation warning for that option.
 
-To use start at login, move the app to `/Applications` and launch it there before enabling the option. You can also open `Package.swift` in Xcode for editing.
+Enable start at login from the installed copy to keep its path stable. You can also open `Package.swift` in Xcode for editing.
 
 ## Use
 
