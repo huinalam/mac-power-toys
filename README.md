@@ -125,6 +125,14 @@ Enable either option under **설정… → 키보드**. Grant Mac Power Toys Acc
 - **한글 입력 중 ₩ 키로 백틱 입력** — With a Korean input source active, pressing the ₩ key alone types a backtick. Modifier combinations such as ⇧ + ₩ and ⌘ + ₩ pass through unchanged.
 - **오른쪽 ⌘를 한/영 전용 키로 사용** — Press right Command to switch immediately between enabled Korean and English input sources. Add both languages in macOS Keyboard settings. While enabled, use left Command for shortcuts such as ⌘C.
 
+When **F18 시스템 단축키 우선 사용** is on and macOS assigns F18 to “Select the previous input source”, right Command sends F18. This switches between the last two input sources. Turn this option off to select Korean and English directly. The app also uses direct selection if the F18 binding is unavailable.
+
+## Korean input diagnostics
+
+If right Command fails, use **설정 → 키보드 → 한/영 전환 문제 시점 기록** to mark the time. Open **진단 로그 폴더 열기…** and check `activation.jsonl` around `input.userMarker`. Each `input.switch` includes the initial and requested languages, macOS status and observed language after about 250 ms. A newer request during that interval is marked `superseded`. These records exclude typed text and share the activation log’s retention limits.
+
+A single summary is written at the next press or after about two seconds. It records the foreground app ID, Secure Input state, right Command release time, up to six input-source notification times and the first ordinary typing key’s timing and language. Times are milliseconds from handling the press. Notification delivery and the sampled input source do not establish which character an app received. No typed characters or key codes are stored.
+
 ## Diagnostics and privacy
 
 Diagnostic records stay in `~/Library/Logs/MacPowerToys/activation.jsonl`. The app does not upload them or send analytics.
