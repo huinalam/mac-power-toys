@@ -161,6 +161,12 @@ final class ActivationDiagnostics {
         writer.append(fields)
     }
 
+    func recordInput(_ event: String, fields: [String: String] = [:], at date: Date = Date()) {
+        var record = fields
+        record["event"] = "input." + event
+        writer.append(record, now: date)
+    }
+
     func markIssue() {
         record("user.menuBarIssue", id: trace?.id, target: trace?.target)
     }
